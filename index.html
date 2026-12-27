@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Little Bloom Valley – A Little Farm, A Big Dream</title>
+<meta name="claude:search" content="Little Bloom Valley is a cozy 2D pixel-art farming game. Walk around a farm, clear weeds, till soil, plant seeds, water crops, sleep to pass days and harvest vegetables. Pastel top-down look similar to cozy farming sims; works with keyboard, mouse or touch.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar">
+  <div class="pill"><span class="lbl">วันที่</span><b id="v-day">1</b></div>
+  <div class="pill"><i class="leafdot"></i><span id="v-season">ฤดูใบไม้ผลิ</span></div>
+  <div class="pill" id="p-money"><img id="i-coin" alt="" width="20" height="20"><b id="v-money">0</b></div>
+  <div class="pill wide" id="p-energy"><span class="lbl">พลังงาน</span><div class="meter"><div id="m-energy" class="fill energy"></div></div><b id="v-energy">100</b></div>
+  <div class="pill wide"><span class="lbl">น้ำ</span><div class="meter"><div id="m-water" class="fill water"></div></div><b id="v-water">20</b></div>
+</div>
+
+<div id="topright">
+  <button id="btn-bag" class="menubtn" type="button">กระเป๋า</button>
+  <button id="btn-help" class="menubtn" type="button" aria-label="วิธีเล่น">?</button>
+</div>
+
+<div id="hint" class="hidden"></div>
+<div id="toasts"></div>
+
+<div id="hotbar"></div>
+
+<div id="touch" class="hidden">
+  <div id="joy"><div id="joy-knob"></div></div>
+  <div id="touch-btns">
+    <button id="btn-interact" type="button">เข้า</button>
+    <button id="btn-use" type="button">ใช้</button>
+  </div>
+</div>
+
+<div id="bag" class="panel big hidden" role="dialog" aria-label="กระเป๋า">
+  <div class="panel-head"><b>กระเป๋า</b><span id="bag-cap" class="cap"></span><button id="bag-close" class="x" type="button" aria-label="ปิด">×</button></div>
+  <div id="bag-tabs">
+    <button data-tab="all" class="on" type="button">ทั้งหมด</button>
+    <button data-tab="seed" type="button">เมล็ด</button>
+    <button data-tab="crop" type="button">ผลผลิต</button>
+    <button data-tab="misc" type="button">ของอื่น</button>
+    <button data-tab="money" type="button">เงิน</button>
+  </div>
+  <div id="bag-body">
+    <div id="bag-grid"></div>
+    <div id="bag-detail"></div>
+  </div>
+  <div id="bag-foot"><span>เงิน <b id="bag-money">0</b></span><span>มูลค่าผลผลิตในกระเป๋า <b id="bag-value">0</b></span><button id="bag-sort" type="button">จัดเรียง: ตามชนิด</button></div>
+</div>
+
+<div id="shop" class="panel big hidden" role="dialog" aria-label="ร้านค้า">
+  <div class="panel-head"><b>ร้านค้าประจำหุบเขา</b><span id="shop-money" class="cap"></span><button id="shop-close" class="x" type="button" aria-label="ปิด">×</button></div>
+  <div id="shop-tabs"></div>
+  <div id="shop-list"></div>
+  <div id="shop-foot"><span id="shop-info"></span><button id="shop-sellall" type="button" class="primary hidden">ขายผลผลิตทั้งหมด</button></div>
+</div>
+
+<div id="barn" class="panel big hidden" role="dialog" aria-label="โรงเลี้ยงสัตว์">
+  <div class="panel-head"><b>โรงเลี้ยงสัตว์</b><span id="barn-cap" class="cap"></span><button id="barn-close" class="x" type="button" aria-label="ปิด">×</button></div>
+  <div id="barn-tabs"></div>
+  <div id="barn-list" class="plist"></div>
+  <div id="barn-foot" class="pfoot"><span id="barn-info"></span><span class="pbtns"><button id="barn-feedall" type="button">ให้อาหารทั้งหมด</button><button id="barn-collectall" type="button" class="primary">เก็บผลผลิตทั้งหมด</button></span></div>
+</div>
+
+<div id="kitchen" class="panel big hidden" role="dialog" aria-label="ครัว">
+  <div class="panel-head"><b>ครัวกลางแจ้ง</b><span id="kitchen-cap" class="cap"></span><button id="kitchen-close" class="x" type="button" aria-label="ปิด">×</button></div>
+  <div id="kitchen-list" class="plist"></div>
+  <div class="pfoot"><span>ทำอาหารแล้วขายที่ร้านค้าได้ ราคาสูงกว่าขายวัตถุดิบเปล่า ๆ</span></div>
+</div>
+
+<div id="modal" class="overlay hidden">
+  <div class="card">
+    <h2 id="modal-title"></h2>
+    <p id="modal-text"></p>
+    <div class="btnrow"><button id="modal-yes" class="primary" type="button"></button><button id="modal-no" type="button"></button></div>
+  </div>
+</div>
+
+<div id="fade"></div>
+
+<div id="intro" class="overlay">
+  <div class="card intro">
+    <div class="logo">Little Bloom Valley</div>
+    <div class="tag">A Little Farm, A Big Dream</div>
+    <ul class="how">
+      <li><b>เดิน</b> WASD / ลูกศร (มือถือ: จอยสติ๊กซ้ายล่าง)</li>
+      <li><b>เลือกเครื่องมือ</b> กด 1–6 หรือคลิกแถบด้านล่าง · เมล็ดพันธุ์เปลี่ยนชนิดด้วย R</li>
+      <li><b>ใช้เครื่องมือ</b> Space หรือคลิก/แตะช่องข้างหน้า</li>
+      <li><b>โต้ตอบ</b> E / Enter (นอนที่ประตูบ้าน, เติมน้ำที่บ่อ)</li>
+      <li><b>ขั้นตอนปลูกผัก</b> ตัดหญ้า (เคียว) → พรวนดิน (จอบ) → ปลูก (เมล็ด) → รดน้ำ → นอนที่บ้าน → พืชโต → เก็บเกี่ยว (ตะกร้า)</li>
+      <li><b>กระเป๋า</b> กด B</li>
+    </ul>
+    <button id="intro-go" class="primary big" type="button">เริ่มเล่น</button>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/world.js"></script>
+<script src="js/state.js"></script>
+<script src="js/farming.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/cooking.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
